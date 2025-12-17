@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Audio Downloader & Transcriber</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            margin-right: 10px;
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            cursor: pointer;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .status-container {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .status-box {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .status-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .status-text {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-queued { background: #ffc107; color: #000; }
+        .status-downloading { background: #2196F3; color: white; }
+        .status-converting { background: #FF9800; color: white; }
+        .status-transcribing { background: #9C27B0; color: white; }
+        .status-completed { background: #4CAF50; color: white; }
+        .status-failed { background: #F44336; color: white; }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+            border-radius: 10px;
+        }
+
+        .progress-text {
+            font-size: 14px;
+            color: #666;
+            text-align: center;
+        }
+
+        .download-links {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .download-link {
+            flex: 1;
+            padding: 10px;
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            text-decoration: none;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .download-link:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .transcription-box {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .transcription-text {
+            color: #333;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .alert-error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ef5350;
+        }
+
+        .alert-info {
+            background: #e3f2fd;
+            color: #1565c0;
+            border: 1px solid #42a5f5;
+        }
+
+        .stats {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 12px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: #666;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab-button:hover {
+            color: #667eea;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px dashed #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        input[type="file"]:hover {
+            border-color: #667eea;
+        }
+
+        .file-info {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 30px 20px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .download-links {
+                flex-direction: column;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 YouTube Audio & Transcriber</h1>
+        <p class="subtitle">Baixe áudio do YouTube e transcreva automaticamente</p>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="switchTab('youtube')">YouTube</button>
+            <button class="tab-button" onclick="switchTab('upload')">Upload de Arquivo</button>
+        </div>
+
+        <div id="youtubeTab" class="tab-content active">
+            <div class="input-group">
+                <label for="url">URL do YouTube</label>
+                <input
+                    type="text"
+                    id="url"
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    autofocus
+                >
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="transcribe" checked>
+                <label for="transcribe">Transcrever áudio automaticamente</label>
+            </div>
+
+            <button id="downloadBtn" onclick="startDownload()">
+                Baixar e Transcrever
+            </button>
+
+            <button id="downloadMp3Btn" onclick="downloadMp3Only()" style="margin-top: 10px; background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+                Baixar Apenas MP3
+            </button>
+        </div>
+
+        <div id="uploadTab" class="tab-content">
+            <div class="input-group">
+                <label for="audioFile">Arquivo de Áudio</label>
+                <input
+                    type="file"
+                    id="audioFile"
+                    accept="audio/*,video/*"
+                >
+                <div class="file-info" id="fileInfo"></div>
+            </div>
+
+            <button id="uploadBtn" onclick="startUpload()">
+                Transcrever Arquivo
+            </button>
+        </div>
+
+        <div class="alert alert-error" id="errorAlert"></div>
+        <div class="alert alert-info" id="infoAlert"></div>
+
+        <div class="status-container" id="statusContainer">
+            <div class="status-box">
+                <div class="status-header">
+                    <span class="status-text" id="statusText">Iniciando...</span>
+                    <span class="status-badge" id="statusBadge">QUEUED</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+                <div class="progress-text" id="progressText">0%</div>
+            </div>
+
+            <div class="transcription-box" id="transcriptionBox" style="display: none;">
+                <div class="transcription-text" id="transcriptionText"></div>
+            </div>
+
+            <div class="download-links" id="downloadLinks" style="display: none;">
+                <a href="#" class="download-link" id="audioLink" style="display: none;">
+                    📁 Baixar Áudio
+                </a>
+                <a href="#" class="download-link" id="transcriptLink" style="display: none;">
+                    📄 Baixar Transcrição
+                </a>
+            </div>
+        </div>
+
+        <div class="stats" id="stats">
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value" id="queueSize">0</div>
+                    <div class="stat-label">Na fila</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="activeTasks">0</div>
+                    <div class="stat-label">Processando</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="downloadFiles">0</div>
+                    <div class="stat-label">Áudios</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="transcriptFiles">0</div>
+                    <div class="stat-label">Transcrições</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script>
+        let currentTaskId = null;
+        let socket = null;
+
+        // Initialize WebSocket connection
+        function initWebSocket() {
+            socket = io();
+
+            socket.on('connect', () => {
+                console.log('WebSocket connected');
+                socket.emit('request_stats');
+            });
+
+            socket.on('disconnect', () => {
+                console.log('WebSocket disconnected');
+            });
+
+            socket.on('task_update', (data) => {
+                if (data.task_id === currentTaskId) {
+                    updateUI(data.status);
+
+                    // Re-enable buttons when done
+                    if (data.status.status === 'completed' || data.status.status === 'failed') {
+                        document.getElementById('downloadBtn').disabled = false;
+                        document.getElementById('downloadBtn').textContent = 'Baixar e Transcrever';
+                        document.getElementById('downloadMp3Btn').disabled = false;
+                        document.getElementById('downloadMp3Btn').textContent = 'Baixar Apenas MP3';
+                    }
+                }
+            });
+
+            socket.on('stats_update', (stats) => {
+                document.getElementById('queueSize').textContent = stats.queue_size;
+                document.getElementById('activeTasks').textContent = stats.active_tasks;
+                document.getElementById('downloadFiles').textContent = stats.download_files;
+                document.getElementById('transcriptFiles').textContent = stats.transcript_files;
+                document.getElementById('stats').style.display = 'block';
+            });
+        }
+
+        // Initialize WebSocket on page load
+        initWebSocket();
+
+        // Enter key support
+        document.getElementById('url').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                startDownload();
+            }
+        });
+
+        // File input change event
+        document.getElementById('audioFile').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            const fileInfo = document.getElementById('fileInfo');
+            if (file) {
+                const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+                fileInfo.textContent = `${file.name} (${sizeMB} MB)`;
+            } else {
+                fileInfo.textContent = '';
+            }
+        });
+
+        function switchTab(tab) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+
+            if (tab === 'youtube') {
+                document.getElementById('youtubeTab').classList.add('active');
+            } else {
+                document.getElementById('uploadTab').classList.add('active');
+            }
+
+            // Hide status and links when switching tabs
+            document.getElementById('statusContainer').style.display = 'none';
+            document.getElementById('downloadLinks').style.display = 'none';
+            document.getElementById('transcriptionBox').style.display = 'none';
+        }
+
+        function showError(message) {
+            const alert = document.getElementById('errorAlert');
+            alert.textContent = message;
+            alert.style.display = 'block';
+            setTimeout(() => {
+                alert.style.display = 'none';
+            }, 5000);
+        }
+
+        function showInfo(message) {
+            const alert = document.getElementById('infoAlert');
+            alert.textContent = message;
+            alert.style.display = 'block';
+            setTimeout(() => {
+                alert.style.display = 'none';
+            }, 5000);
+        }
+
+        async function startDownload() {
+            const url = document.getElementById('url').value.trim();
+            const transcribe = document.getElementById('transcribe').checked;
+            const btn = document.getElementById('downloadBtn');
+
+            if (!url) {
+                showError('Por favor, insira uma URL');
+                return;
+            }
+
+            // Basic YouTube URL validation
+            if (!url.includes('youtube.com') && !url.includes('youtu.be')) {
+                showError('Por favor, insira uma URL válida do YouTube');
+                return;
+            }
+
+            // Disable button
+            btn.disabled = true;
+            btn.innerHTML = 'Processando...<span class="spinner"></span>';
+
+            // Hide previous results
+            document.getElementById('statusContainer').style.display = 'none';
+            document.getElementById('downloadLinks').style.display = 'none';
+            document.getElementById('transcriptionBox').style.display = 'none';
+
+            try {
+                const response = await fetch('/api/download', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url, transcribe })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Erro ao iniciar download');
+                }
+
+                currentTaskId = data.task_id;
+                showInfo(`Download iniciado! Posição na fila: ${data.queue_position}`);
+
+                // Show status container
+                document.getElementById('statusContainer').style.display = 'block';
+
+                // Subscribe to task updates via WebSocket
+                socket.emit('subscribe_task', { task_id: currentTaskId });
+
+            } catch (error) {
+                showError(error.message);
+                btn.disabled = false;
+                btn.textContent = 'Baixar e Transcrever';
+            }
+        }
+
+        async function downloadMp3Only() {
+            const url = document.getElementById('url').value.trim();
+            const btn = document.getElementById('downloadMp3Btn');
+            const downloadBtn = document.getElementById('downloadBtn');
+
+            if (!url) {
+                showError('Por favor, insira uma URL');
+                return;
+            }
+
+            // Basic YouTube URL validation
+            if (!url.includes('youtube.com') && !url.includes('youtu.be')) {
+                showError('Por favor, insira uma URL válida do YouTube');
+                return;
+            }
+
+            // Disable buttons
+            btn.disabled = true;
+            downloadBtn.disabled = true;
+            btn.innerHTML = 'Baixando MP3...<span class="spinner"></span>';
+
+            // Hide previous results
+            document.getElementById('statusContainer').style.display = 'none';
+            document.getElementById('downloadLinks').style.display = 'none';
+            document.getElementById('transcriptionBox').style.display = 'none';
+
+            try {
+                const response = await fetch('/api/download', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url, transcribe: false })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Erro ao iniciar download');
+                }
+
+                currentTaskId = data.task_id;
+                showInfo(`Download de MP3 iniciado! Posição na fila: ${data.queue_position}`);
+
+                // Show status container
+                document.getElementById('statusContainer').style.display = 'block';
+
+                // Subscribe to task updates via WebSocket
+                socket.emit('subscribe_task', { task_id: currentTaskId });
+
+            } catch (error) {
+                showError(error.message);
+                btn.disabled = false;
+                downloadBtn.disabled = false;
+                btn.textContent = 'Baixar Apenas MP3';
+            }
+        }
+
+        function updateUI(status) {
+            // Update status badge
+            const badge = document.getElementById('statusBadge');
+            badge.textContent = status.status.toUpperCase();
+            badge.className = 'status-badge status-' + status.status;
+
+            // Update status text
+            const statusText = document.getElementById('statusText');
+            const statusMessages = {
+                'queued': 'Na fila de download...',
+                'downloading': 'Baixando áudio...',
+                'converting': 'Convertendo para MP3...',
+                'downloaded': 'Download concluído!',
+                'transcribing': 'Transcrevendo áudio...',
+                'completed': 'Processamento concluído!',
+                'failed': 'Erro no processamento'
+            };
+            statusText.textContent = statusMessages[status.status] || status.status;
+
+            // Update progress
+            const progress = status.progress || 0;
+            document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('progressText').textContent = Math.round(progress) + '%';
+
+            // Show transcription
+            if (status.transcription) {
+                const transcriptionBox = document.getElementById('transcriptionBox');
+                const transcriptionText = document.getElementById('transcriptionText');
+                transcriptionText.textContent = status.transcription.text;
+                transcriptionBox.style.display = 'block';
+            }
+
+            // Show download links
+            if (status.status === 'completed' && status.filename) {
+                const linksContainer = document.getElementById('downloadLinks');
+                const audioLink = document.getElementById('audioLink');
+                const transcriptLink = document.getElementById('transcriptLink');
+
+                audioLink.href = `/api/download-file/${status.filename}`;
+                audioLink.style.display = 'block';
+
+                if (status.transcription) {
+                    transcriptLink.href = `/api/download-transcript/${status.transcription.transcript_file}`;
+                    transcriptLink.style.display = 'block';
+                }
+
+                linksContainer.style.display = 'flex';
+            }
+
+            // Show error
+            if (status.status === 'failed') {
+                showError(status.error || 'Erro desconhecido no processamento');
+            }
+        }
+
+        async function startUpload() {
+            const fileInput = document.getElementById('audioFile');
+            const file = fileInput.files[0];
+            const btn = document.getElementById('uploadBtn');
+
+            if (!file) {
+                showError('Por favor, selecione um arquivo de áudio');
+                return;
+            }
+
+            // Check file size (max 500MB)
+            const maxSize = 500 * 1024 * 1024;
+            if (file.size > maxSize) {
+                showError('Arquivo muito grande. Tamanho máximo: 500MB');
+                return;
+            }
+
+            // Disable button
+            btn.disabled = true;
+            btn.innerHTML = 'Processando...<span class="spinner"></span>';
+
+            // Hide previous results
+            document.getElementById('statusContainer').style.display = 'none';
+            document.getElementById('downloadLinks').style.display = 'none';
+            document.getElementById('transcriptionBox').style.display = 'none';
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Erro ao fazer upload');
+                }
+
+                currentTaskId = data.task_id;
+                showInfo('Upload concluído! Iniciando transcrição...');
+
+                // Show status container
+                document.getElementById('statusContainer').style.display = 'block';
+
+                // Subscribe to task updates via WebSocket
+                socket.emit('subscribe_task', { task_id: currentTaskId });
+
+            } catch (error) {
+                showError(error.message);
+                btn.disabled = false;
+                btn.textContent = 'Transcrever Arquivo';
+            }
+        }
+
+        // Cleanup WebSocket on page unload
+        window.addEventListener('beforeunload', () => {
+            if (socket) {
+                socket.disconnect();
+            }
+        });
+    </script>
+</body>
+</html>
